@@ -55,13 +55,13 @@ test('all local legal documents remain published under the unchanged repository 
   for(const row of published)for(const r of row.resources||[])if(r.url.startsWith('/pdfs/')){
     assert.ok(tracked.has('docs'+r.url),row.id+' '+r.url);references++;
   }
-  assert.equal(references,266);
+  assert.equal(references,265);
 });
 test('static hosting removes only the original platform telemetry initializer from toolkit',()=>{
   const before='window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,ap(),sp());';
   const after='window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,ap());';
-  const source=read('source/toolkit-CIfASfd3.js');
-  const built=read('docs/assets/toolkit-CIfASfd3.js');
+  const source=read('source/'+manifest.toolkit);
+  const built=read('docs/assets/'+manifest.toolkit);
   assert.equal(source.split(before).length-1,1);
   assert.equal(built.split(after).length-1,1);
   assert.equal(built.replace(after,before),source);

@@ -1,4 +1,5 @@
-"""Publish master 102 with documented, reversible hosting and usability fixes."""
+"""Publish the pinned master with documented, reversible hosting and usability fixes."""
+from datetime import date
 import hashlib
 import json
 from pathlib import Path
@@ -15,13 +16,32 @@ SITE_NAME = "国际战略性诉讼数据库International Strategic Litigation Da
 MASTER = json.loads((ROOT / "data/master-version.json").read_text())
 CASES = json.loads((ROOT / "data/cases.json").read_text())
 APP = MASTER["app"]
+TOOLKIT = MASTER["toolkit"]
+PRELOAD = ["rolldown-runtime-CNC7AqOf.js", "radix-D56X_1SX.js", TOOLKIT]
 ASSET_PREFIX = MASTER["asset_prefix"]
+PUBLISHED = date.fromisoformat(MASTER["published_at"])
+VERSION_LABEL = f'数据版本：v{MASTER["version"]} | 更新日期：{PUBLISHED.year}年{PUBLISHED.month}月{PUBLISHED.day}日'
 PAGES = ["index.html", "database/index.html", "research/index.html", "about/index.html"]
 PATCHES = [
     ("window.__BASENAME__||`/app/app_17b6n690wyg`", "window.__BASENAME__||`/cquisl`", "hosting base path"),
     ("e||n(t.default)", "e||n(()=>t.default)", "store chart component without invoking its class"),
     ("t.countries.forEach(t=>{e[t]=(e[t]||0)+1})", "t.countries.filter(t=>t&&t!==`/`).forEach(t=>{e[t]=(e[t]||0)+1})", "exclude unknown country from map"),
-    ("数据版本：v1.0 | 更新日期：2026年12月", "数据版本：v102 | 更新日期：2026年11月15日", "actual master publication date"),
+    ("e.forEach(e=>{t.set(e.region,(t.get(e.region)||0)+1)})",
+     "e.forEach(e=>{e.countries?.filter(e=>e&&e!==`/`).forEach(e=>{t.set(e,(t.get(e)||0)+1)})})",
+     "count all countries in the top-ten chart"),
+    ("e.countries.forEach(e=>{t.set(e,(t.get(e)||0)+1)})",
+     "e.countries.filter(e=>e&&e!==`/`).forEach(e=>{t.set(e,(t.get(e)||0)+1)})",
+     "exclude unknown country from the fallback chart"),
+    ("function Nn(){let[e,t]=P.useState(()=>typeof window<`u`&&window.innerWidth<Mn);"
+     "return P.useEffect(()=>{let e=window.matchMedia(`(max-width: ${Mn-1}px)`),n=()=>{t(window.innerWidth<Mn)};"
+     "return e.addEventListener(`change`,n),()=>e.removeEventListener(`change`,n)},[]),e}",
+     "function Nn(breakpoint=Mn){let[e,t]=P.useState(()=>typeof window<`u`&&window.innerWidth<breakpoint);"
+     "return P.useEffect(()=>{let e=window.matchMedia(`(max-width: ${breakpoint-1}px)`),n=()=>{t(window.innerWidth<breakpoint)};"
+     "return e.addEventListener(`change`,n),()=>e.removeEventListener(`change`,n)},[breakpoint]),e}",
+     "allow a separate breakpoint for the case filters"),
+    ("function oSe(){let e=_e(),t=ve(),n=Nn()", "function oSe(){let e=_e(),t=ve(),n=Nn(1024)",
+     "show the filter drawer whenever the sidebar is hidden"),
+    ("数据版本：v1.0 | 更新日期：2026年12月", VERSION_LABEL, "actual master publication date"),
 ]
 
 
@@ -62,7 +82,7 @@ def page_head(page, css):
         {"@type": "WebPage", "name": title, "url": canonical,
          "isPartOf": {"@id": ORIGIN + BASE + "/#website"}, "description": description}]}
     preload = ''.join(f'<link rel="modulepreload" href="{BASE}/assets/{name}">'
-                      for name in ["rolldown-runtime-CNC7AqOf.js", "radix-D56X_1SX.js", "toolkit-CIfASfd3.js"])
+                      for name in PRELOAD)
     return f'''<!doctype html><html lang="zh-CN"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(description, quote=True)}">
@@ -81,8 +101,9 @@ def page_head(page, css):
 
 def main():
     country_values = {c for row in CASES for c in row.get("countries", []) if c and c != "/"}
-    assert len(CASES) == len({row["id"] for row in CASES}) == 306
-    assert len(country_values) == 85
+    assert len(CASES) == len({row["id"] for row in CASES}) == MASTER["cases"]
+    assert len(country_values) == MASTER["countries"]
+    assert len({row["domain6"] for row in CASES}) == MASTER["fields"]
     assert sum("南非" in row["countries"] for row in CASES) == 9
     case_hash = hashlib.sha256(json.dumps(CASES, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     assert case_hash == MASTER["cases_sha256"], "Case snapshot differs from reviewed master"
@@ -93,12 +114,12 @@ def main():
     assert hashlib.md5(original.encode()).hexdigest() == MASTER["original_md5"]
     bundle, patches = patch_bundle(original)
     version = hashlib.sha256(bundle.encode()).hexdigest()[:12]
-    referenced = {APP, "polyfills.js", "radix-D56X_1SX.js", "rolldown-runtime-CNC7AqOf.js", "toolkit-CIfASfd3.js"}
+    referenced = {APP, "polyfills.js", *PRELOAD}
     referenced.update(url.rsplit("/", 1)[-1] for url in asset_urls(original))
     for name in referenced:
         assert (source / name).is_file(), "Missing master asset: " + name
         shutil.copy2(source / name, assets / name)
-    toolkit_path = assets / "toolkit-CIfASfd3.js"
+    toolkit_path = assets / TOOLKIT
     toolkit = toolkit_path.read_text()
     telemetry = "window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,ap(),sp());"
     static_runtime = "window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,ap());"
@@ -109,7 +130,7 @@ def main():
     toolkit_path.write_text(toolkit)
     (assets / APP).write_text(bundle)
     (assets / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#0e3f62"/><path d="M24 8v29M12 37h24M9 17l15-7 15 7M9 17L3 29h12L9 17zm30 0-6 12h12l-6-12z" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/></svg>')
-    css = (source / "index-BiMmBCnl.css").read_text()
+    css = (source / MASTER["css"]).read_text()
     # A remote @import blocks first paint even when the rest of the CSS is inline.
     # Retain the existing font stacks, which already include local system fallbacks.
     css = re.sub(r'@import\s+"https:[^"]+";', '', css)
@@ -117,8 +138,10 @@ def main():
     config = ROOT / "data/analytics-config.json"
     endpoint = json.loads(config.read_text()).get("endpoint", "") if config.exists() else ""
     custom = ROOT / "enhancements/analytics.js"
+    analytics_version = ""
     if custom.exists():
         shutil.copy2(custom, assets / "analytics-events.js")
+        analytics_version = hashlib.sha256(custom.read_bytes()).hexdigest()[:12]
     for page in PAGES + ["404.html"]:
         head = page_head(page, css)
         if page == "404.html":
@@ -127,8 +150,8 @@ def main():
         html += '<script>' + boot + '</script>'
         html += f'<script type="module" data-cquisl-app src="{BASE}/assets/{APP}?v={version}"></script>'
         html += '<script defer src="/analytics.js"></script>'
-        if custom.exists() and endpoint:
-            html += f'<script defer src="{BASE}/assets/analytics-events.js" data-endpoint="{escape(endpoint, quote=True)}"></script>'
+        if analytics_version and endpoint:
+            html += f'<script defer src="{BASE}/assets/analytics-events.js?v={analytics_version}" data-endpoint="{escape(endpoint, quote=True)}"></script>'
         html += '</body></html>'
         path = OUT / page
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -142,11 +165,12 @@ def main():
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{url}</loc><lastmod>{MASTER["published_at"]}</lastmod></url>\n' for url in urls) + '</urlset>\n')
     (OUT / "robots.txt").write_text(f'User-agent: *\nAllow: /\nDisallow: {BASE}/analytics/\nSitemap: {ORIGIN}{BASE}/sitemap.xml\n')
     (OUT / ".nojekyll").write_text("")
-    (OUT / "build-info.json").write_text(json.dumps({"master_version": 102, "cases": 306, "countries": 85,
-        "fields": 6, "app_version": version, "patches": [p[2] for p in patches] + ["disable original platform telemetry initialization"],
-        "original_code_restored_by_reversing_patches": True}, ensure_ascii=False, indent=2) + '\n')
-    print(json.dumps({"master_version": 102, "cases": 306, "countries": 85,
-                      "app_version": version, "runtime_patches": len(patches) + 1, "analytics_configured": bool(endpoint)}, ensure_ascii=False))
+    release = {"master_version": MASTER["version"], "cases": MASTER["cases"], "countries": MASTER["countries"],
+               "fields": MASTER["fields"], "app_version": version}
+    build_info = {**release, "patches": [p[2] for p in patches] + ["disable original platform telemetry initialization"],
+                  "original_code_restored_by_reversing_patches": True}
+    (OUT / "build-info.json").write_text(json.dumps(build_info, ensure_ascii=False, indent=2) + '\n')
+    print(json.dumps({**release, "runtime_patches": len(build_info["patches"]), "analytics_configured": bool(endpoint)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
