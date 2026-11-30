@@ -134,6 +134,15 @@ def main():
     # A remote @import blocks first paint even when the rest of the CSS is inline.
     # Retain the existing font stacks, which already include local system fallbacks.
     css = re.sub(r'@import\s+"https:[^"]+";', '', css)
+    # Leave room for the sticky site header when opening a research section.
+    css += """
+#typical-cases,
+#rationales,
+[id^="rationale-"],
+#china-strategy {
+    scroll-margin-top: 5rem;
+}
+"""
     boot = (ROOT / "enhancements/site-boot.js").read_text()
     config = ROOT / "data/analytics-config.json"
     endpoint = json.loads(config.read_text()).get("endpoint", "") if config.exists() else ""
