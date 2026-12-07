@@ -22,16 +22,18 @@ ASSET_PREFIX = MASTER["asset_prefix"]
 PUBLISHED = date.fromisoformat(MASTER["published_at"])
 VERSION_LABEL = f'数据版本：v{MASTER["version"]} | 更新日期：{PUBLISHED.year}年{PUBLISHED.month}月{PUBLISHED.day}日'
 PAGES = ["index.html", "database/index.html", "research/index.html", "about/index.html"]
+TOP_COUNTRY_COUNTS = "t.countries&&t.countries.length&&t.countries.forEach(t=>{e.set(t,(e.get(t)||0)+1)})"
+VALID_TOP_COUNTRY_COUNTS = "t.countries?.filter(t=>t&&t!==`/`).forEach(t=>{e.set(t,(e.get(t)||0)+1)})"
 PATCHES = [
     ("window.__BASENAME__||`/app/app_17b6n690wyg`", "window.__BASENAME__||`/cquisl`", "hosting base path"),
     ("e||n(t.default)", "e||n(()=>t.default)", "store chart component without invoking its class"),
     ("t.countries.forEach(t=>{e[t]=(e[t]||0)+1})", "t.countries.filter(t=>t&&t!==`/`).forEach(t=>{e[t]=(e[t]||0)+1})", "exclude unknown country from map"),
-    ("e.forEach(e=>{t.set(e.region,(t.get(e.region)||0)+1)})",
-     "e.forEach(e=>{e.countries?.filter(e=>e&&e!==`/`).forEach(e=>{t.set(e,(t.get(e)||0)+1)})})",
-     "count all countries in the top-ten chart"),
-    ("e.countries.forEach(e=>{t.set(e,(t.get(e)||0)+1)})",
-     "e.countries.filter(e=>e&&e!==`/`).forEach(e=>{t.set(e,(t.get(e)||0)+1)})",
-     "exclude unknown country from the fallback chart"),
+    ("s=(0,P.useMemo)(()=>{let e=new Map;return ad.forEach(t=>{" + TOP_COUNTRY_COUNTS,
+     "s=(0,P.useMemo)(()=>{let e=new Map;return ad.forEach(t=>{" + VALID_TOP_COUNTRY_COUNTS,
+     "exclude unknown country from the top-ten chart"),
+    ("n=(0,P.useMemo)(()=>{let e=new Map;return ad.forEach(t=>{" + TOP_COUNTRY_COUNTS,
+     "n=(0,P.useMemo)(()=>{let e=new Map;return ad.forEach(t=>{" + VALID_TOP_COUNTRY_COUNTS,
+     "exclude unknown country from the fallback top-ten chart"),
     ("function Nn(){let[e,t]=P.useState(()=>typeof window<`u`&&window.innerWidth<Mn);"
      "return P.useEffect(()=>{let e=window.matchMedia(`(max-width: ${Mn-1}px)`),n=()=>{t(window.innerWidth<Mn)};"
      "return e.addEventListener(`change`,n),()=>e.removeEventListener(`change`,n)},[]),e}",
@@ -121,8 +123,8 @@ def main():
         shutil.copy2(source / name, assets / name)
     toolkit_path = assets / TOOLKIT
     toolkit = toolkit_path.read_text()
-    telemetry = "window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,ap(),sp());"
-    static_runtime = "window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,ap());"
+    telemetry = "window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,wp(),Ep());"
+    static_runtime = "window.__FULLSTACK_RUNTIME_INITIALIZED__||(window.__FULLSTACK_RUNTIME_INITIALIZED__=!0,wp());"
     assert toolkit.count(telemetry) == 1
     toolkit = toolkit.replace(telemetry, static_runtime)
     assert toolkit.count(static_runtime) == 1

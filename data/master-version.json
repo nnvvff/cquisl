@@ -1,14 +1,14 @@
 {
-  "version": 113,
+  "version": 122,
   "source": "https://4kqzd0m8f7y5w.aiforce.cloud/app/app_17b6n690wyg/database",
-  "published_at": "2026-11-26",
-  "app": "index-BFQmbBPI.js",
-  "asset_prefix": "https://lf-miaoda-static.feishucdn.com/app_17b6n690wyg/113/client/assets/",
+  "published_at": "2026-12-08",
+  "app": "index-DGF9cKzG.js",
+  "asset_prefix": "https://lf-miaoda-static.feishucdn.com/app_17b6n690wyg/122/client/assets/",
   "cases": 306,
   "countries": 85,
   "fields": 6,
-  "original_md5": "1b9b990926d9ccb38c50db3ed02e9295",
-  "cases_sha256": "8b8ac66916148cbb79f0f1896625ff0f1ebd0b008ebf745bf9fb030bc8b4869a",
+  "original_md5": "ccae380eae3b1e0a5d0a8949e8c5e549",
+  "cases_sha256": "9c53610bdf62dc14d894b25df53b0ce40689b705e2b13a60d5432d886f50c0db",
   "css": "index-9hhNIB-C.css",
-  "toolkit": "toolkit-DSMIBzgY.js"
+  "toolkit": "toolkit-D27YMjke.js"
 }
